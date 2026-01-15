@@ -1,0 +1,176 @@
+import random
+from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QApplication, QWidget, QPushButton, QVBoxLayout, QLabel, QHBoxLayout, QMessageBox, \
+    QRadioButton, QGroupBox
+
+# Список всех вопросов и ответов
+questions = {
+    "Какой национальности не существует?": ["Смурфы", "Энцы", "Чулымцы", "Алеуты"],
+    "Какий напиток считался исконно русским?" : ['Квас', "Шампанское", "Мохито", "Молочный коктель"],
+    "Почитаемый философ Китая" : ["Конфуций", "Аристотель", "Паганини", "Платон"],
+    "Язык в Швейцарии" : ["Немецкий", "Англиский", "Швейцарский", "Русский"],
+    "Какой народ относится к финно-угорской группе?" : ["Коми", "Русские", "Татары", "Калмыки"],
+    "Какие языки относятся к славянской языковой группе?" : ["Русский и украинский", "Чукотский и эвенкийский", "Английский и немецкий", "Татарский и башкирский"],
+    "Кто является крупнейшим коренным народом Сибири?" : ["Якуты", "Буряты", "Хантами", "Ненцы"],
+    "Как называется самый распространенный язык Дагестана?" : ["Кумыкский", "Даргинский", "Чеченский", "Азербайджанский"],
+    "Какой народ считается основным населением Карелии?" : ["Карелы", "Финны", "Вепсы", "Саамы"],
+    "Назовите наиболее многочисленный народ Западной Сибири:" : ["Ханты и манси вместе составляют единый этнос", "Сибирские татары", "Манси", "Хантэ"]
+}
+
+len_que = len(questions)
+# Создание окна
+app = QApplication([])
+main_w = QWidget()
+main_w.setWindowTitle("Викторина")
+main_w.resize(400, 200)
+
+# Глобальные переменные
+current_question = ""
+current_radio_buttons = []
+main_w.total = 0
+
+def clear_window():
+    #Очистка всех виджетов в окне
+    for widget in main_w.children():
+        if isinstance(widget, (QPushButton, QLabel, QGroupBox, QRadioButton)):
+            widget.deleteLater()
+
+    # Создаем новый пустой layout
+    new_layout = QVBoxLayout()
+    main_w.setLayout(new_layout)
+
+
+def show_question(question):
+    global current_question, current_radio_buttons
+
+    clear_window()
+    current_question = question
+
+    # Создаем вопрос
+    quest = QLabel(question)
+    quest.setAlignment(Qt.AlignCenter)
+
+    # Создаем группу с ответами
+    Group_otvet = QGroupBox("Ответы:")
+
+    # Получаем ответы для текущего вопроса
+    answers = questions[question].copy()
+
+    # Определяем правильный ответ
+    correct_answer = answers[0]
+
+    # Перемешиваем ответы
+    random.shuffle(answers)
+
+    # Находим новый индекс правильного ответа после перемешивания
+    new_correct_index = answers.index(correct_answer)
+
+    # Создаем кнопки
+    current_radio_buttons = []
+    for answer in answers:
+        rb = QRadioButton(answer)
+        current_radio_buttons.append(rb)
+
+    # Распределяем кнопки по двум колонкам
+    layout_2 = QVBoxLayout()
+    layout_3 = QVBoxLayout()
+    layout_group = QHBoxLayout()
+
+    layout_2.addWidget(current_radio_buttons[0])
+    layout_2.addWidget(current_radio_buttons[1])
+    layout_3.addWidget(current_radio_buttons[2])
+    layout_3.addWidget(current_radio_buttons[3])
+    layout_group.addLayout(layout_2)
+    layout_group.addLayout(layout_3)
+    Group_otvet.setLayout(layout_group)
+
+    # Кнопка проверки
+    check_btn = QPushButton("Проверить ответ")
+
+    # Создаем основной макет
+    main_layout = main_w.layout()
+    main_layout.addWidget(quest)
+    main_layout.addWidget(Group_otvet)
+    main_layout.addWidget(check_btn)
+
+    # Функция для проверки ответа
+    def check_answer_func():
+        # Проверяем, выбран ли ответ
+        selected_index = -1
+        for i, rb in enumerate(current_radio_buttons):
+            if rb.isChecked():
+                selected_index = i
+                break
+
+        if selected_index == -1:
+            QMessageBox.warning(main_w, "Внимание", "Выберите ответ!")
+            return
+
+        # Проверяем правильность ответа
+        is_correct = (selected_index == new_correct_index)
+
+        # Скрываем группу с ответами
+        Group_otvet.hide()
+        check_btn.setText('Следующий вопрос')
+
+        # Определяем текст результата
+        if is_correct:
+            Otvet = "Правильный ответ"
+            main_w.total += 1
+        else:
+            Otvet = f"Неправильный ответ. Правильный: {correct_answer}"
+
+        # Создаем виджеты группы результатов
+        Group_result = QGroupBox("Результаты:")
+        w_o_1 = QLabel("Правильно/Неправильно")
+        w_o_2 = QLabel(Otvet)
+
+        # Создаем макет для второй группы
+        layout_Htwo = QVBoxLayout()
+        layout_Htwo.addWidget(w_o_1, alignment=Qt.AlignLeft)
+        layout_Htwo.addWidget(w_o_2)
+        Group_result.setLayout(layout_Htwo)
+
+        # Добавляем группу результатов
+        main_layout.insertWidget(2, Group_result)
+
+        # Меняем действие кнопки на переход к следующему вопросу
+        check_btn.disconnect()  # Отключаем старый обработчик
+        check_btn.clicked.connect(next_question)
+
+    # Подключаем функцию проверки
+    check_btn.clicked.connect(check_answer_func)
+
+
+def next_question():
+    # Переход к следующему вопросу
+    global current_question
+
+    # Удаляем текущий вопрос из словаря
+    if current_question in questions:
+        del questions[current_question]
+        #del correct_answers[current_question]
+
+    # Проверяем, остались ли вопросы
+    if not questions:
+        # Все вопросы отвечены
+        clear_window()
+        if (main_w.total / len_que) >= 0.75:
+            add_fin = "Ты молодец!"
+        else:
+            add_fin = "Это не очень хорошо."
+        final_label = QLabel(f"Викторина завершена!\nВы правильно ответили на {main_w.total}/{len_que}\n{add_fin}")
+        final_label.setAlignment(Qt.AlignCenter)
+        main_w.layout().addWidget(final_label)
+    else:
+        # Выбираем случайный оставшийся вопрос
+        next_question_key = random.choice(list(questions.keys()))
+        show_question(next_question_key)
+
+
+# Запускаем первый вопрос
+first_question = random.choice(list(questions.keys()))
+show_question(first_question)
+
+main_w.show()
+app.exec_()
